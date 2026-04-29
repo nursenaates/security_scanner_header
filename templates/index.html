@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>HTTP Güvenlik Başlığı Tarayıcı</title>
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: "Segoe UI", Arial, sans-serif;
+            background:
+                radial-gradient(circle at top left, #1f2937, transparent 35%),
+                linear-gradient(135deg, #020617, #111827);
+            color: #e5e7eb;
+            min-height: 100vh;
+            padding: 40px;
+        }
+
+        .container { max-width: 1250px; margin: auto; }
+
+        .hero {
+            background: rgba(15, 23, 42, 0.88);
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            border-radius: 24px;
+            padding: 35px;
+            box-shadow: 0 25px 80px rgba(0,0,0,0.35);
+            backdrop-filter: blur(14px);
+        }
+
+        .ust-bar {
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 15px;
+        }
+
+        select {
+            background: #020617;
+            color: #e5e7eb;
+            border: 1px solid #334155;
+            border-radius: 10px;
+            padding: 9px 12px;
+        }
+
+        .etiket {
+            display: inline-block;
+            padding: 8px 12px;
+            border-radius: 999px;
+            background: rgba(34, 197, 94, 0.12);
+            color: #86efac;
+            border: 1px solid rgba(34, 197, 94, 0.35);
+            font-size: 13px;
+            margin-bottom: 14px;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 44px;
+            letter-spacing: -1px;
+        }
+
+        .aciklama {
+            color: #94a3b8;
+            max-width: 780px;
+            line-height: 1.6;
+            margin-top: 12px;
+        }
+
+        form {
+            margin-top: 28px;
+            display: flex;
+            gap: 12px;
+            background: #020617;
+            border: 1px solid #334155;
+            padding: 10px;
+            border-radius: 18px;
+        }
+
+        input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: white;
+            font-size: 16px;
+            padding: 14px;
+        }
+
+        input::placeholder { color: #64748b; }
+
+        button {
+            border: none;
+            border-radius: 14px;
+            padding: 0 26px;
+            background: linear-gradient(135deg, #22c55e, #14b8a6);
+            color: #020617;
+            font-weight: 800;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        button:hover, .pdf-buton:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 10px 30px rgba(34,197,94,0.25);
+        }
+
+        .pdf-buton {
+            display: inline-block;
+            margin-top: 25px;
+            padding: 12px 18px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #22c55e, #14b8a6);
+            color: #020617;
+            font-weight: 800;
+            text-decoration: none;
+        }
+
+        .hata {
+            margin-top: 25px;
+            color: #fecaca;
+            background: rgba(239, 68, 68, 0.12);
+            border: 1px solid rgba(239, 68, 68, 0.35);
+            padding: 15px;
+            border-radius: 14px;
+        }
+
+        .bilgi {
+            margin-top: 25px;
+            color: #cbd5e1;
+            font-size: 14px;
+        }
+
+        .ozet {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+            margin-top: 25px;
+        }
+
+        .kart {
+            background: rgba(15, 23, 42, 0.92);
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            border-radius: 22px;
+            padding: 22px;
+            box-shadow: 0 18px 40px rgba(0,0,0,0.25);
+        }
+
+        .kart p {
+            margin: 0 0 10px;
+            color: #94a3b8;
+        }
+
+        .buyuk {
+            font-size: 34px;
+            font-weight: 900;
+        }
+
+        .iyi { color: #22c55e; }
+        .orta { color: #f59e0b; }
+        .kotu { color: #ef4444; }
+
+        .ilerleme {
+            height: 12px;
+            background: #020617;
+            border-radius: 999px;
+            overflow: hidden;
+            margin-top: 14px;
+            border: 1px solid #334155;
+        }
+
+        .cubuk { height: 100%; border-radius: 999px; }
+        .cubuk-iyi { background: linear-gradient(90deg, #22c55e, #86efac); }
+        .cubuk-orta { background: linear-gradient(90deg, #f59e0b, #fde68a); }
+        .cubuk-kotu { background: linear-gradient(90deg, #ef4444, #fca5a5); }
+
+        .bolum-baslik {
+            margin-top: 35px;
+            font-size: 24px;
+        }
+
+        .tablo-kapsayici {
+            margin-top: 15px;
+            overflow-x: auto;
+            border-radius: 20px;
+            border: 1px solid rgba(148, 163, 184, 0.22);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: rgba(15, 23, 42, 0.92);
+            min-width: 1100px;
+        }
+
+        th {
+            background: #020617;
+            color: #cbd5e1;
+            padding: 16px;
+            text-align: left;
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: .7px;
+        }
+
+        td {
+            padding: 15px;
+            border-top: 1px solid rgba(148, 163, 184, 0.18);
+            vertical-align: top;
+            color: #e5e7eb;
+            font-size: 14px;
+        }
+
+        tr.var { background: rgba(34, 197, 94, 0.06); }
+        tr.eksik { background: rgba(239, 68, 68, 0.07); }
+
+        .durum-var, .kalite-iyi {
+            color: #86efac;
+            font-weight: bold;
+        }
+
+        .durum-eksik, .kalite-eksik {
+            color: #fca5a5;
+            font-weight: bold;
+        }
+
+        .kalite-zayif {
+            color: #fcd34d;
+            font-weight: bold;
+        }
+
+        .rozet {
+            padding: 5px 9px;
+            border-radius: 999px;
+            font-weight: 800;
+            font-size: 12px;
+        }
+
+        .risk-yuksek {
+            background: rgba(239, 68, 68, 0.15);
+            color: #fca5a5;
+            border: 1px solid rgba(239, 68, 68, 0.35);
+        }
+
+        .risk-orta {
+            background: rgba(245, 158, 11, 0.15);
+            color: #fcd34d;
+            border: 1px solid rgba(245, 158, 11, 0.35);
+        }
+
+        .risk-dusuk {
+            background: rgba(59, 130, 246, 0.15);
+            color: #93c5fd;
+            border: 1px solid rgba(59, 130, 246, 0.35);
+        }
+
+        .kod {
+            color: #a7f3d0;
+            font-family: Consolas, monospace;
+            font-size: 13px;
+        }
+
+        @media (max-width: 1000px) {
+            .ozet { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        @media (max-width: 800px) {
+            body { padding: 20px; }
+            h1 { font-size: 32px; }
+            form { flex-direction: column; }
+            button { padding: 14px; }
+            .ozet { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+    <div class="hero">
+
+        <div class="ust-bar">
+            <select id="langSelect">
+                <option value="tr">Türkçe</option>
+                <option value="en">English</option>
+            </select>
+        </div>
+
+        <span class="etiket" data-tr="Güvenlik Başlığı Analiz Aracı" data-en="Security Header Analyzer">
+            Güvenlik Başlığı Analiz Aracı
+        </span>
+
+        <h1 data-tr="HTTP Güvenlik Başlığı Tarayıcı" data-en="HTTP Security Header Scanner">
+            HTTP Güvenlik Başlığı Tarayıcı
+        </h1>
+
+        <p class="aciklama"
+           data-tr="Web sitelerinin CSP, HSTS, X-Frame-Options, Referrer-Policy ve Permissions-Policy gibi HTTP güvenlik başlıklarını analiz eder. Eksik veya zayıf yapılandırmaları tespit eder, güvenlik puanı üretir ve düzeltme önerileri sunar."
+           data-en="Analyzes HTTP security headers such as CSP, HSTS, X-Frame-Options, Referrer-Policy and Permissions-Policy. Detects missing or weak configurations, generates a security score and provides remediation suggestions.">
+            Web sitelerinin CSP, HSTS, X-Frame-Options, Referrer-Policy ve Permissions-Policy gibi HTTP güvenlik başlıklarını analiz eder. Eksik veya zayıf yapılandırmaları tespit eder, güvenlik puanı üretir ve düzeltme önerileri sunar.
+        </p>
+
+        <form method="POST">
+            <input id="urlInput" type="text" name="url" placeholder="Örn: github.com, example.com, site.com" required>
+            <button type="submit" data-tr="Tara" data-en="Scan">Tara</button>
+        </form>
+
+        {% if report %}
+            {% if report.error %}
+                <div class="hata">
+                    <span data-tr="{{ report.error.tr }}" data-en="{{ report.error.en }}">
+                        {{ report.error.tr }}
+                    </span>
+                </div>
+            {% else %}
+
+                <a href="{{ url_for('download_pdf', url=report.url) }}"
+                   class="pdf-buton"
+                   data-tr="PDF Rapor İndir"
+                   data-en="Download PDF Report">
+                    PDF Rapor İndir
+                </a>
+
+                <div class="bilgi">
+                    <p>
+                        <b data-tr="Taranan Adres:" data-en="Scanned URL:">Taranan Adres:</b>
+                        {{ report.url }}
+                    </p>
+                    <p>
+                        <b data-tr="Alan Adı:" data-en="Hostname:">Alan Adı:</b>
+                        {{ report.hostname }}
+                    </p>
+                    <p>
+                        <b data-tr="Durum Kodu:" data-en="Status Code:">Durum Kodu:</b>
+                        {{ report.status_code }}
+                    </p>
+                </div>
+
+                <div class="ozet">
+
+                    <div class="kart">
+                        <p data-tr="Güvenlik Puanı" data-en="Security Score">Güvenlik Puanı</p>
+
+                        {% if report.score >= 80 %}
+                            <div class="buyuk iyi">{{ report.score }}/100</div>
+                            <div class="ilerleme"><div class="cubuk cubuk-iyi" style="width: {{ report.score }}%;"></div></div>
+                        {% elif report.score >= 50 %}
+                            <div class="buyuk orta">{{ report.score }}/100</div>
+                            <div class="ilerleme"><div class="cubuk cubuk-orta" style="width: {{ report.score }}%;"></div></div>
+                        {% else %}
+                            <div class="buyuk kotu">{{ report.score }}/100</div>
+                            <div class="ilerleme"><div class="cubuk cubuk-kotu" style="width: {{ report.score }}%;"></div></div>
+                        {% endif %}
+                    </div>
+
+                    <div class="kart">
+                        <p data-tr="Genel Not" data-en="Grade">Genel Not</p>
+                        <div class="buyuk">{{ report.grade }}</div>
+                    </div>
+
+                    <div class="kart">
+                        <p data-tr="Genel Risk Seviyesi" data-en="Overall Risk Level">Genel Risk Seviyesi</p>
+
+                        {% if report.risk_level.tr == "Düşük Risk" %}
+                            <div class="buyuk iyi" data-tr="{{ report.risk_level.tr }}" data-en="{{ report.risk_level.en }}">
+                                {{ report.risk_level.tr }}
+                            </div>
+                        {% elif report.risk_level.tr == "Orta Risk" %}
+                            <div class="buyuk orta" data-tr="{{ report.risk_level.tr }}" data-en="{{ report.risk_level.en }}">
+                                {{ report.risk_level.tr }}
+                            </div>
+                        {% else %}
+                            <div class="buyuk kotu" data-tr="{{ report.risk_level.tr }}" data-en="{{ report.risk_level.en }}">
+                                {{ report.risk_level.tr }}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="kart">
+                        <p data-tr="SSL Sertifika Durumu" data-en="SSL Certificate Status">SSL Sertifika Durumu</p>
+
+                        {% if report.ssl.valid %}
+                            <div class="buyuk iyi"
+                                 data-tr="{{ report.ssl.status.tr }}"
+                                 data-en="{{ report.ssl.status.en }}">
+                                {{ report.ssl.status.tr }}
+                            </div>
+                        {% else %}
+                            <div class="buyuk kotu"
+                                 data-tr="{{ report.ssl.status.tr }}"
+                                 data-en="{{ report.ssl.status.en }}">
+                                {{ report.ssl.status.tr }}
+                            </div>
+                        {% endif %}
+
+                        <p>
+                            <span data-tr="Bitiş Tarihi:" data-en="Expiry Date:">Bitiş Tarihi:</span>
+                            {{ report.ssl.expire_date }}
+                        </p>
+
+                        <p>
+                            <span data-tr="Kalan Gün:" data-en="Days Left:">Kalan Gün:</span>
+                            {{ report.ssl.remaining_days }}
+                        </p>
+
+                        <p>
+                            <span data-tr="SSL Risk:" data-en="SSL Risk:">SSL Risk:</span>
+                            <span data-tr="{{ report.ssl.risk.tr }}" data-en="{{ report.ssl.risk.en }}">
+                                {{ report.ssl.risk.tr }}
+                            </span>
+                        </p>
+
+                        <p>
+                            <span data-tr="{{ report.ssl.message.tr }}" data-en="{{ report.ssl.message.en }}">
+                                {{ report.ssl.message.tr }}
+                            </span>
+                        </p>
+                    </div>
+
+                </div>
+
+                <h2 class="bolum-baslik"
+                    data-tr="Güvenlik Başlığı Analiz Sonuçları"
+                    data-en="Security Header Analysis Results">
+                    Güvenlik Başlığı Analiz Sonuçları
+                </h2>
+
+                <div class="tablo-kapsayici">
+                    <table>
+                        <tr>
+                            <th data-tr="Güvenlik Başlığı" data-en="Security Header">Güvenlik Başlığı</th>
+                            <th data-tr="Durum" data-en="Status">Durum</th>
+                            <th data-tr="Risk" data-en="Risk">Risk</th>
+                            <th data-tr="Kalite" data-en="Quality">Kalite</th>
+                            <th data-tr="Açıklama" data-en="Description">Açıklama</th>
+                            <th data-tr="Mevcut Değer" data-en="Current Value">Mevcut Değer</th>
+                            <th data-tr="Kalite Notu" data-en="Quality Note">Kalite Notu</th>
+                            <th data-tr="Önerilen Düzeltme" data-en="Suggested Fix">Önerilen Düzeltme</th>
+                        </tr>
+
+                        {% for item in report.results %}
+                        <tr class="{{ 'var' if item.status.tr == 'Var' else 'eksik' }}">
+                            <td><b>{{ item.header }}</b></td>
+
+                            {% if item.status.tr == "Var" %}
+                                <td class="durum-var" data-tr="{{ item.status.tr }}" data-en="{{ item.status.en }}">
+                                    {{ item.status.tr }}
+                                </td>
+                            {% else %}
+                                <td class="durum-eksik" data-tr="{{ item.status.tr }}" data-en="{{ item.status.en }}">
+                                    {{ item.status.tr }}
+                                </td>
+                            {% endif %}
+
+                            <td>
+                                {% if item.severity.tr == "Yüksek" %}
+                                    <span class="rozet risk-yuksek" data-tr="{{ item.severity.tr }}" data-en="{{ item.severity.en }}">
+                                        {{ item.severity.tr }}
+                                    </span>
+                                {% elif item.severity.tr == "Orta" %}
+                                    <span class="rozet risk-orta" data-tr="{{ item.severity.tr }}" data-en="{{ item.severity.en }}">
+                                        {{ item.severity.tr }}
+                                    </span>
+                                {% else %}
+                                    <span class="rozet risk-dusuk" data-tr="{{ item.severity.tr }}" data-en="{{ item.severity.en }}">
+                                        {{ item.severity.tr }}
+                                    </span>
+                                {% endif %}
+                            </td>
+
+                            {% if item.quality.tr == "İyi" %}
+                                <td class="kalite-iyi" data-tr="{{ item.quality.tr }}" data-en="{{ item.quality.en }}">
+                                    {{ item.quality.tr }}
+                                </td>
+                            {% elif item.quality.tr == "Zayıf" %}
+                                <td class="kalite-zayif" data-tr="{{ item.quality.tr }}" data-en="{{ item.quality.en }}">
+                                    {{ item.quality.tr }}
+                                </td>
+                            {% else %}
+                                <td class="kalite-eksik" data-tr="{{ item.quality.tr }}" data-en="{{ item.quality.en }}">
+                                    {{ item.quality.tr }}
+                                </td>
+                            {% endif %}
+
+                            <td>
+                                <span data-tr="{{ item.description.tr }}" data-en="{{ item.description.en }}">
+                                    {{ item.description.tr }}
+                                </span>
+                            </td>
+
+                            <td class="kod">{{ item.value }}</td>
+
+                            <td>
+                                <span data-tr="{{ item.quality_note.tr }}" data-en="{{ item.quality_note.en }}">
+                                    {{ item.quality_note.tr }}
+                                </span>
+                            </td>
+
+                            {% if item.fix %}
+                                <td class="kod">
+                                    <span data-tr="{{ item.fix.tr }}" data-en="{{ item.fix.en }}">
+                                        {{ item.fix.tr }}
+                                    </span>
+                                </td>
+                            {% else %}
+                                <td class="kalite-iyi" data-tr="Düzeltme gerekmiyor" data-en="No fix required">
+                                    Düzeltme gerekmiyor
+                                </td>
+                            {% endif %}
+                        </tr>
+                        {% endfor %}
+                    </table>
+                </div>
+
+            {% endif %}
+        {% endif %}
+
+    </div>
+</div>
+
+<script>
+    const langSelect = document.getElementById("langSelect");
+    const urlInput = document.getElementById("urlInput");
+
+    const savedLang = localStorage.getItem("selectedLanguage") || "tr";
+    langSelect.value = savedLang;
+    setLanguage(savedLang);
+
+    langSelect.addEventListener("change", function () {
+        const selectedLang = this.value;
+        localStorage.setItem("selectedLanguage", selectedLang);
+        setLanguage(selectedLang);
+    });
+
+    function setLanguage(lang) {
+        document.documentElement.lang = lang;
+
+        document.querySelectorAll("[data-tr][data-en]").forEach(function (element) {
+            element.innerText = element.getAttribute("data-" + lang);
+        });
+
+        if (urlInput) {
+            if (lang === "tr") {
+                urlInput.placeholder = "Örn: github.com, example.com, site.com";
+            } else {
+                urlInput.placeholder = "Ex: github.com, example.com, site.com";
+            }
+        }
+    }
+</script>
+
+</body>
+</html>

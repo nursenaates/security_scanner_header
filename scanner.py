@@ -1,9 +1,9 @@
 import requests
 import ssl
 import socket
-from datetime import datetime
+from datetime import datetime, timezone
 from urllib.parse import urlparse
-
+import ipaddress
 
 SECURITY_HEADERS = {
     "Content-Security-Policy": {
@@ -80,6 +80,14 @@ SECURITY_HEADERS = {
     }
 }
 
+def is_local_or_private_ip(hostname):
+    """SSRF Koruması: Localhost veya özel IP adreslerini engeller."""
+    try:
+        ip = socket.gethostbyname(hostname)
+        ip_obj = ipaddress.ip_address(ip)
+        return ip_obj.is_private or ip_obj.is_loopback
+    except Exception:
+        return False
 
 def analyze_header_quality(header, value):
     if not value or value == "-":
@@ -102,7 +110,6 @@ def analyze_header_quality(header, value):
                     "en": "CSP is present but contains unsafe-inline or unsafe-eval. This may increase XSS risk."
                 }
             }
-
         if "default-src" not in value_lower:
             return {
                 "quality": {"tr": "Zayıf", "en": "Weak"},
@@ -121,11 +128,9 @@ def analyze_header_quality(header, value):
                     "en": "HSTS is present but the max-age value is not specified."
                 }
             }
-
         try:
             max_age_part = value_lower.split("max-age=")[1].split(";")[0].strip()
             max_age = int(max_age_part)
-
             if max_age < 31536000:
                 return {
                     "quality": {"tr": "Zayıf", "en": "Weak"},
@@ -134,7 +139,6 @@ def analyze_header_quality(header, value):
                         "en": "HSTS max-age is lower than 1 year. The recommended value is at least 31536000 seconds."
                     }
                 }
-
         except Exception:
             return {
                 "quality": {"tr": "Zayıf", "en": "Weak"},
@@ -165,13 +169,7 @@ def analyze_header_quality(header, value):
             }
 
     if header == "Referrer-Policy":
-        safe_values = [
-            "no-referrer",
-            "same-origin",
-            "strict-origin",
-            "strict-origin-when-cross-origin"
-        ]
-
+        safe_values = ["no-referrer", "same-origin", "strict-origin", "strict-origin-when-cross-origin"]
         if value_lower not in safe_values:
             return {
                 "quality": {"tr": "Zayıf", "en": "Weak"},
@@ -189,28 +187,24 @@ def analyze_header_quality(header, value):
         }
     }
 
-
 def normalize_url(url):
     if not url.startswith(("http://", "https://")):
         return "https://" + url
     return url
 
-
 def get_hostname(url):
     parsed_url = urlparse(url)
     return parsed_url.netloc.split(":")[0]
 
-
 def check_ssl(hostname):
     try:
         context = ssl.create_default_context()
-
         with socket.create_connection((hostname, 443), timeout=5) as sock:
             with context.wrap_socket(sock, server_hostname=hostname) as ssock:
                 cert = ssock.getpeercert()
 
-        expire_date = datetime.strptime(cert["notAfter"], "%b %d %H:%M:%S %Y %Z")
-        remaining_days = (expire_date - datetime.utcnow()).days
+        expire_date = datetime.strptime(cert["notAfter"], "%b %d %H:%M:%S %Y %Z").replace(tzinfo=timezone.utc)
+        remaining_days = (expire_date - datetime.now(timezone.utc)).days
 
         if remaining_days > 60:
             risk = {"tr": "Düşük", "en": "Low"}
@@ -230,7 +224,6 @@ def check_ssl(hostname):
                 "en": "The SSL certificate appears to be valid."
             }
         }
-
     except Exception:
         return {
             "valid": False,
@@ -244,34 +237,38 @@ def check_ssl(hostname):
             }
         }
 
-
 def get_grade(score):
-    if score >= 85:
-        return "A"
-    elif score >= 70:
-        return "B"
-    elif score >= 50:
-        return "C"
-    elif score >= 30:
-        return "D"
+    if score >= 85: return "A"
+    elif score >= 70: return "B"
+    elif score >= 50: return "C"
+    elif score >= 30: return "D"
     return "F"
 
-
 def get_risk_level(score):
-    if score >= 80:
-        return {"tr": "Düşük Risk", "en": "Low Risk"}
-    elif score >= 50:
-        return {"tr": "Orta Risk", "en": "Medium Risk"}
+    if score >= 80: return {"tr": "Düşük Risk", "en": "Low Risk"}
+    elif score >= 50: return {"tr": "Orta Risk", "en": "Medium Risk"}
     return {"tr": "Yüksek Risk", "en": "High Risk"}
-
 
 def scan_headers(url):
     url = normalize_url(url)
+    hostname = get_hostname(url)
+
+    if is_local_or_private_ip(hostname):
+        return {
+            "error": {
+                "tr": "Yerel veya özel IP adreslerinin taranmasına izin verilmiyor.",
+                "en": "Scanning local or private IP addresses is not allowed."
+            }
+        }
+
+    # Gerçekçi bir tarayıcı taklidi (Cloudflare vb. engelleri aşmak için)
+    headers_request = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+    }
 
     try:
-        response = requests.get(url, timeout=8, allow_redirects=True)
+        response = requests.get(url, headers=headers_request, timeout=8, allow_redirects=True)
         headers = response.headers
-
     except requests.RequestException as e:
         return {
             "error": {
@@ -288,7 +285,6 @@ def scan_headers(url):
         exists = header in headers
         value = headers.get(header, "-")
         quality_result = analyze_header_quality(header, value)
-
         quality_tr = quality_result["quality"]["tr"]
 
         if exists and quality_tr == "İyi":
@@ -296,9 +292,7 @@ def scan_headers(url):
         elif exists and quality_tr == "Zayıf":
             total_score += data["score"] // 2
 
-        fix_value = None
-        if not exists or quality_tr != "İyi":
-            fix_value = data["fix"]
+        fix_value = data["fix"] if (not exists or quality_tr != "İyi") else None
 
         results.append({
             "header": header,
@@ -313,13 +307,12 @@ def scan_headers(url):
         })
 
     percentage = round((total_score / max_score) * 100)
-
-    hostname = get_hostname(response.url)
-    ssl_info = check_ssl(hostname)
+    final_hostname = get_hostname(response.url)
+    ssl_info = check_ssl(final_hostname)
 
     return {
         "url": response.url,
-        "hostname": hostname,
+        "hostname": final_hostname,
         "status_code": response.status_code,
         "score": percentage,
         "grade": get_grade(percentage),
